@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+ <meta charset="UTF-8">
+ <title>Safe Ship It – Ocean Cleanup</title>
+ <style>
+ body {
+ margin: 0;
+ overflow: hidden;
+ background: #4fa3d1;
+ font-family: Arial, sans-serif;
+ }
+ #game {
+ position: relative;
+ width: 100vw;
+ height: 100vh;
+ background: #2b6fa3;
+ }
+ .boat {
+ width: 50px;
+ height: 50px;
+ background: red;
+ position: absolute;
+ border-radius: 10px;
+ }
+ .trash {
+ width: 25px;
+ height: 25px;
+ background: yellow;
+ position: absolute;
+ border-radius: 50%;
+ }
+ .enemy {
+ width: 40px;
+ height: 40px;
+ background: black;
+ position: absolute;
+ border-radius: 50%;
+ }
+ .repair {
+ width: 40px;
+ height: 40px;
+ background: lightgreen;
+ border: 3px solid white;
+ border-radius: 10px;
+ position: absolute;
+ }
+ #ui {
+ position: absolute;
+ top: 10px;
+ left: 10px;
+ color: white;
+ font-size: 18px;
+ font-weight: bold;
+ text-shadow: 2px 2px 4px black;
+ }
+ #shop {
+ position: absolute;
+ top: 20%;
+ left: 35%;
+ width: 30%;
+ height: 40%;
+ background: rgba(0, 0, 0, 0.8);
+ color: white;
+ padding: 20px;
+ display: none;
+ border-radius: 10px;
+ }
+ #shop button {
+ width: 100%;
+ padding: 10px;
+ margin-top: 10px;
+ font-size: 16px;
+ }
+ #healthBar {
+ position: absolute;
+ top: 45px;
+ left: 10px;
+ width: 200px;
+ height: 20px;
+ background: red;
+ border: 2px solid white;
+ }
+ </style>
+</head>
+<body>
+<div id="game">
+ <div id="boat" class="boat"></div>
+ <div id="ui"></div>
+ <div id="healthBar"></div>
+ <div id="shop">
+ <h2>Upgrade Shop</h2>
+ <p>Trash Collected: <span id="trashCountShop"></span></p>
+ <button id="speedBtn">Upgrade Speed (10 trash)</button>
+ <button id="capacityBtn">Upgrade Capacity (15 trash)</button>
+ <button id="closeShopBtn">Close</button>
+ </div>
+</div>
+<script>
+ const boat = document.getElementById("boat");
+ const ui = document.getElementById("ui");
+ const shop = document.getElementById("shop");
+ const healthBar = document.getElementById("healthBar");
+ const speedBtn = document.getElementById("speedBtn");
+ const capacityBtn = document.getElementById("capacityBtn");
+ const closeShopBtn = document.getElementById("closeShopBtn");
+ let boatX = window.innerWidth / 2;
+ let boatY = window.innerHeight / 2;
+ let speed = 4;
+ let maxSpeed = 12;
+ let capacity = 5;
+ let trashCollected = 0;
+ let inventory = 0;
+ let maxHealth = 100;
+ let health = maxHealth;
+ let isGameOver = false;
+ let enemies = [];
+ let enemySpeed = 2;
+ let maxEnemySpeed = 6;
+ let repairStations = [];
+ let repairAmount = 20;
+ let repairCooldown = 3000;
+ let lastRepairTime = 0;
+ let keys = {};
+ // input
+ document.addEventListener("keydown", e => {
+ keys[e.key.toLowerCase()] = true;
+ if (e.key.toLowerCase() === "e") openShop();
+ });
+ document.addEventListener("keyup", e => {
+ keys[e.key.toLowerCase()] = false;
+ });
+ // trash
+ function spawnTrash() {
+ const t = document.createElement("div");
+ t.classList.add("trash");
+ t.style.left = Math.random() * (window.innerWidth - 30) + "px";
+ t.style.top = Math.random() * (window.innerHeight - 30) + "px";
+ document.getElementById("game").appendChild(t);
+ }
+ setInterval(spawnTrash, 1500);
+ // enemies
+ function spawnEnemy() {
+ const e = document.createElement("div");
+ e.classList.add("enemy");
+ e.x = Math.random() * (window.innerWidth - 40);
+ e.y = Math.random() * (window.innerHeight - 40);
+ enemySpeed = Math.min(enemySpeed + 0.05, maxEnemySpeed);
+ e.dx = (Math.random() * 2 - 1) * enemySpeed;
+ e.dy = (Math.random() * 2 - 1) * enemySpeed;
+ e.style.left = e.x + "px";
+ e.style.top = e.y + "px";
+ enemies.push(e);
+ document.getElementById("game").appendChild(e);
+ }
+ setInterval(spawnEnemy, 1500);
+ // repair stations
+ function spawnRepairStation() {
+ const r = document.createElement("div");
+ r.classList.add("repair");
+ r.x = Math.random() * (window.innerWidth - 50);
+ r.y = Math.random() * (window.innerHeight - 50);
+ r.style.left = r.x + "px";
+ r.style.top = r.y + "px";
+ repairStations.push(r);
+ document.getElementById("game").appendChild(r);
+ }
+ setInterval(spawnRepairStation, 10000);
+ // shop
+ function openShop() {
+ document.getElementById("trashCountShop").innerText = trashCollected;
+ shop.style.display = "block";
+ }
+ function closeShop() {
+ shop.style.display = "none";
+ }
+ speedBtn.onclick = upgradeSpeed;
+ capacityBtn.onclick = upgradeCapacity;
+ closeShopBtn.onclick = closeShop;
+ function upgradeSpeed() {
+ if (trashCollected >= 10) {
+ speed = Math.min(speed + 1.5, maxSpeed);
+ trashCollected -= 10;
+ closeShop();
+ }
+ }
+ function upgradeCapacity() {
+ if (trashCollected >= 15) {
+ capacity += 3;
+ trashCollected -= 15;
+ closeShop();
+ }
+ }
+ // game over
+ function gameOver() {
+ alert("Your boat sank! The ocean still needs you!");
+ location.reload();
+ }
+ // main loop
+ function update() {
+ if (isGameOver) return;
+ // movement
+ if (keys["w"]) boatY -= speed;
+ if (keys["s"]) boatY += speed;
+ if (keys["a"]) boatX -= speed;
+ if (keys["d"]) boatX += speed;
+ boatX = Math.max(0, Math.min(window.innerWidth - 50, boatX));
+ boatY = Math.max(0, Math.min(window.innerHeight - 50, boatY));
+ boat.style.left = boatX + "px";
+ boat.style.top = boatY + "px";
+ // collect trash
+ document.querySelectorAll(".trash").forEach(t => {
+ const tx = parseInt(t.style.left);
+ const ty = parseInt(t.style.top);
+ if (Math.abs(tx - boatX) < 40 && Math.abs(ty - boatY) < 40) {
+ if (inventory < capacity) {
+ inventory++;
+ trashCollected++;
+ t.remove();
+ }
+ }
+ });
+ // enemies movement + collision
+ enemies.forEach(e => {
+ e.x += e.dx;
+ e.y += e.dy;
+ if (e.x < 0 || e.x > window.innerWidth - 40) e.dx *= -1;
+ if (e.y < 0 || e.y > window.innerHeight - 40) e.dy *= -1;
+ e.style.left = e.x + "px";
+ e.style.top = e.y + "px";
+ if (Math.abs(e.x - boatX) < 40 && Math.abs(e.y - boatY) < 40) {
+ health -= 1;
+ if (health <= 0 && !isGameOver) {
+ isGameOver = true;
+ gameOver();
+ }
+ }
+ });
+ // repair stations collision
+ repairStations.forEach(r => {
+ if (Math.abs(r.x - boatX) < 40 && Math.abs(r.y - boatY) < 40) {
+ const now = Date.now();
+ if (now - lastRepairTime > repairCooldown) {
+ health = Math.min(maxHealth, health + repairAmount);
+ lastRepairTime = now;
+ r.remove();
+ repairStations = repairStations.filter(x => x !== r);
+ }
+ }
+ });
+ // UI + health bar
+ ui.innerHTML =
+ `Trash: ${inventory}/${capacity} | Total Collected: ${trashCollected} | Speed: ${speed.toFixed(1)} | Health: ${health}/${maxHealth}`;
+ const barWidth = (health / maxHealth) * 200;
+ healthBar.style.width = Math.max(0, barWidth) + "px";
+ requestAnimationFrame(update);
+ }
+ update();
+</script>
+</body>
+</html>
