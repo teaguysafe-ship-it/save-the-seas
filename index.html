@@ -122,7 +122,6 @@
  let repairCooldown = 3000;
  let lastRepairTime = 0;
  let keys = {};
- // input
  document.addEventListener("keydown", e => {
  keys[e.key.toLowerCase()] = true;
  if (e.key.toLowerCase() === "e") openShop();
@@ -130,7 +129,6 @@
  document.addEventListener("keyup", e => {
  keys[e.key.toLowerCase()] = false;
  });
- // trash
  function spawnTrash() {
  const t = document.createElement("div");
  t.classList.add("trash");
@@ -139,7 +137,6 @@
  document.getElementById("game").appendChild(t);
  }
  setInterval(spawnTrash, 1500);
- // enemies
  function spawnEnemy() {
  const e = document.createElement("div");
  e.classList.add("enemy");
@@ -154,7 +151,6 @@
  document.getElementById("game").appendChild(e);
  }
  setInterval(spawnEnemy, 1500);
- // repair stations
  function spawnRepairStation() {
  const r = document.createElement("div");
  r.classList.add("repair");
@@ -166,7 +162,6 @@
  document.getElementById("game").appendChild(r);
  }
  setInterval(spawnRepairStation, 10000);
- // shop
  function openShop() {
  document.getElementById("trashCountShop").innerText = trashCollected;
  shop.style.display = "block";
@@ -191,15 +186,12 @@
  closeShop();
  }
  }
- // game over
  function gameOver() {
  alert("Your boat sank! The ocean still needs you!");
  location.reload();
  }
- // main loop
  function update() {
  if (isGameOver) return;
- // movement
  if (keys["w"]) boatY -= speed;
  if (keys["s"]) boatY += speed;
  if (keys["a"]) boatX -= speed;
@@ -208,7 +200,6 @@
  boatY = Math.max(0, Math.min(window.innerHeight - 50, boatY));
  boat.style.left = boatX + "px";
  boat.style.top = boatY + "px";
- // collect trash
  document.querySelectorAll(".trash").forEach(t => {
  const tx = parseInt(t.style.left);
  const ty = parseInt(t.style.top);
@@ -220,7 +211,6 @@
  }
  }
  });
- // enemies movement + collision
  enemies.forEach(e => {
  e.x += e.dx;
  e.y += e.dy;
@@ -236,7 +226,6 @@
  }
  }
  });
- // repair stations collision
  repairStations.forEach(r => {
  if (Math.abs(r.x - boatX) < 40 && Math.abs(r.y - boatY) < 40) {
  const now = Date.now();
@@ -248,7 +237,6 @@
  }
  }
  });
- // UI + health bar
  ui.innerHTML =
  `Trash: ${inventory}/${capacity} | Total Collected: ${trashCollected} | Speed: ${speed.toFixed(1)} | Health: ${health}/${maxHealth}`;
  const barWidth = (health / maxHealth) * 200;
